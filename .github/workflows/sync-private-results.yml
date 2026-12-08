@@ -1,0 +1,68 @@
+name: Sync private scan results and deploy dashboard
+
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: stockscope-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public dashboard
+        uses: actions/checkout@v4
+
+      - name: Download latest CSV from private scanner
+        env:
+          PRIVATE_REPO_READ_TOKEN: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
+        run: |
+          if [ -z "$PRIVATE_REPO_READ_TOKEN" ]; then
+            echo "::error::Add PRIVATE_REPO_READ_TOKEN in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          curl --fail --location --silent --show-error --retry 3 \
+            -H "Authorization: Bearer $PRIVATE_REPO_READ_TOKEN" \
+            -H "Accept: application/vnd.github.raw+json" \
+            "https://api.github.com/repos/itayyosef100-arch/stocks-app/contents/results.csv?ref=main" \
+            --output results.csv
+
+      - name: Commit updated public report
+        id: report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- results.csv; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git add results.csv
+            git commit -m "Sync latest screening report"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare website files
+        if: steps.report.outputs.changed == 'true'
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js manifest.webmanifest sw.js icon.svg results.csv _site/
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        if: steps.report.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy updated dashboard
+        if: steps.report.outputs.changed == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4
