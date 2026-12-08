@@ -1,8 +1,6 @@
 name: Sync private scan results and deploy dashboard
 
 on:
-  schedule:
-    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
