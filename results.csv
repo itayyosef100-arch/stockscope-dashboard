@@ -1,0 +1,2 @@
+﻿ticker,name,sector,quality_score,valuation_score,QUALITY,VALUATION,STRONG,price,pe,fcf_yield,roic_avg,failed,missing_data,flags
+ISRG,"Intuitive Surgical, Inc.",Healthcare,6/13,0/4,False,False,False,423.17,52.178795,0.01697943346198845,,FCF conversion; FCF yield > rf+premium; P/E; EV/EBITDA,ROIC; Gross margin; Margins not eroding; Revenue growth; EPS growth; Growth consistency; PEG,negligible insider ownership
